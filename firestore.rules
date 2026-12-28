@@ -1,0 +1,153 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidAudioPolish(polish) {
+      return polish is map &&
+        polish.keys().hasAll([
+          'autoDuckEnabled',
+          'duckLevel',
+          'videoDenoiseEnabled',
+          'voiceOverDenoiseEnabled',
+          'voiceTexture'
+        ]) &&
+        polish.keys().hasOnly([
+          'autoDuckEnabled',
+          'duckLevel',
+          'videoDenoiseEnabled',
+          'voiceOverDenoiseEnabled',
+          'voiceTexture'
+        ]) &&
+        polish.autoDuckEnabled is bool &&
+        polish.duckLevel is number && polish.duckLevel >= 0.09 && polish.duckLevel <= 0.46 &&
+        polish.videoDenoiseEnabled is bool &&
+        polish.voiceOverDenoiseEnabled is bool &&
+        polish.voiceTexture in ['NATURAL', 'STUDIO_BROADCAST', 'WARM_PODCAST', 'CRISP_VLOG', 'VINTAGE'];
+    }
+
+    function isValidCloudDraft(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+        data.aspectRatio in ['RATIO_9_16', 'RATIO_1_1', 'RATIO_16_9', 'RATIO_4_5'] &&
+        data.durationMs is int && data.durationMs >= 0 && data.durationMs <= 3600000 &&
+        data.clipCount is int && data.clipCount >= 0 && data.clipCount <= 100 &&
+        data.localMediaCount is int && data.localMediaCount >= 0 && data.localMediaCount <= 100 &&
+        data.overlayCount is int && data.overlayCount >= 0 && data.overlayCount <= 100 &&
+        data.captionWordCount is int && data.captionWordCount >= 0 && data.captionWordCount <= 2000 &&
+        data.filterPreset is string && data.filterPreset.size() >= 1 && data.filterPreset.size() <= 40 &&
+        data.filterIntensity is number && data.filterIntensity >= 0.0 && data.filterIntensity <= 1.0 &&
+        data.originalVolume is number && data.originalVolume >= 0.0 && data.originalVolume <= 1.0 &&
+        data.muteAudio is bool &&
+        data.estimatedBpm is int && data.estimatedBpm >= 0 && data.estimatedBpm <= 400 &&
+        isValidAudioPolish(data.audioPolish) &&
+        data.clipTitles is list && data.clipTitles.size() <= 30 &&
+        (data.clipTitles.size() == 0 || data.clipTitles[0] is string) &&
+        data.overlayLabels is list && data.overlayLabels.size() <= 30 &&
+        (data.overlayLabels.size() == 0 || data.overlayLabels[0] is string) &&
+        (!('channelHandle' in data) || (data.channelHandle is string && data.channelHandle.size() <= 40)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/drafts/{draftId} {
+      allow get: if isOwner(userId) && isValidId(draftId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(draftId) &&
+        incoming().keys().hasAll([
+          'userId',
+          'title',
+          'aspectRatio',
+          'durationMs',
+          'clipCount',
+          'localMediaCount',
+          'overlayCount',
+          'captionWordCount',
+          'filterPreset',
+          'filterIntensity',
+          'originalVolume',
+          'muteAudio',
+          'estimatedBpm',
+          'audioPolish',
+          'clipTitles',
+          'overlayLabels',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId',
+          'title',
+          'aspectRatio',
+          'durationMs',
+          'clipCount',
+          'localMediaCount',
+          'overlayCount',
+          'captionWordCount',
+          'filterPreset',
+          'filterIntensity',
+          'originalVolume',
+          'muteAudio',
+          'estimatedBpm',
+          'audioPolish',
+          'clipTitles',
+          'overlayLabels',
+          'channelHandle',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidCloudDraft(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(draftId) &&
+        isValidCloudDraft(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'aspectRatio',
+          'durationMs',
+          'clipCount',
+          'localMediaCount',
+          'overlayCount',
+          'captionWordCount',
+          'filterPreset',
+          'filterIntensity',
+          'originalVolume',
+          'muteAudio',
+          'estimatedBpm',
+          'audioPolish',
+          'clipTitles',
+          'overlayLabels',
+          'channelHandle',
+          'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(draftId);
+    }
+  }
+}

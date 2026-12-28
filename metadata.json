@@ -1,0 +1,6 @@
+{
+  "name": "Duggi Video Editor",
+  "description": "Modern dark-themed mobile video editor with multi-track timeline, crop & aspect ratios, split-screen collage mode, audio mixing, effects, stickers, text, vlog kit, and lyrical music video tools.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

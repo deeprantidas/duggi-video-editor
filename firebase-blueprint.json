@@ -1,0 +1,153 @@
+{
+  "entities": {
+    "AudioPolishConfig": {
+      "title": "AudioPolishConfig",
+      "description": "Lightweight audio polish configuration saved alongside a cloud project draft.",
+      "type": "object",
+      "properties": {
+        "autoDuckEnabled": {
+          "type": "boolean",
+          "description": "Whether Auto Duck Music is enabled during speech."
+        },
+        "duckLevel": {
+          "type": "number",
+          "description": "Target background music duck level between 0.10 and 0.45."
+        },
+        "videoDenoiseEnabled": {
+          "type": "boolean",
+          "description": "Whether noise reduction is enabled for original video audio."
+        },
+        "voiceOverDenoiseEnabled": {
+          "type": "boolean",
+          "description": "Whether noise reduction is enabled for the voice over track."
+        },
+        "voiceTexture": {
+          "type": "string",
+          "enum": ["NATURAL", "STUDIO_BROADCAST", "WARM_PODCAST", "CRISP_VLOG", "VINTAGE"],
+          "description": "Selected voice texture preset name."
+        }
+      },
+      "required": [
+        "autoDuckEnabled",
+        "duckLevel",
+        "videoDenoiseEnabled",
+        "voiceOverDenoiseEnabled",
+        "voiceTexture"
+      ]
+    },
+    "CloudDraft": {
+      "title": "CloudDraft",
+      "description": "Lightweight project metadata snapshot stored manually in Firestore. Never contains raw video or audio binaries.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase owner UID matching request.auth.uid."
+        },
+        "title": {
+          "type": "string",
+          "description": "Project title (1-80 chars)."
+        },
+        "aspectRatio": {
+          "type": "string",
+          "enum": ["RATIO_9_16", "RATIO_1_1", "RATIO_16_9", "RATIO_4_5"],
+          "description": "Selected canvas aspect ratio enum name."
+        },
+        "durationMs": {
+          "type": "integer",
+          "description": "Timeline duration in milliseconds (0-3600000)."
+        },
+        "clipCount": {
+          "type": "integer",
+          "description": "Number of timeline clips (0-100)."
+        },
+        "localMediaCount": {
+          "type": "integer",
+          "description": "Number of device-local media files referenced (never uploaded)."
+        },
+        "overlayCount": {
+          "type": "integer",
+          "description": "Number of sticker and text overlays (0-100)."
+        },
+        "captionWordCount": {
+          "type": "integer",
+          "description": "Number of kinetic caption words (0-2000)."
+        },
+        "filterPreset": {
+          "type": "string",
+          "description": "Active color filter preset name."
+        },
+        "filterIntensity": {
+          "type": "number",
+          "description": "Filter intensity (0.0-1.0)."
+        },
+        "originalVolume": {
+          "type": "number",
+          "description": "Original video audio volume (0.0-1.0)."
+        },
+        "muteAudio": {
+          "type": "boolean",
+          "description": "Whether project preview audio is muted."
+        },
+        "estimatedBpm": {
+          "type": "integer",
+          "description": "Detected beats per minute (0-400)."
+        },
+        "audioPolish": {
+          "$ref": "#/entities/AudioPolishConfig",
+          "description": "Native map of auto-ducking, denoise, and voice texture settings."
+        },
+        "clipTitles": {
+          "type": "array",
+          "description": "Bounded list of up to 30 clip display titles (no raw media URIs or binaries)."
+        },
+        "overlayLabels": {
+          "type": "array",
+          "description": "Bounded list of up to 30 overlay labels."
+        },
+        "channelHandle": {
+          "type": "string",
+          "description": "Optional vlogger channel handle/watermark text (0-40 chars)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp() on every manual cloud save."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "aspectRatio",
+        "durationMs",
+        "clipCount",
+        "localMediaCount",
+        "overlayCount",
+        "captionWordCount",
+        "filterPreset",
+        "filterIntensity",
+        "originalVolume",
+        "muteAudio",
+        "estimatedBpm",
+        "audioPolish",
+        "clipTitles",
+        "overlayLabels",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/drafts/{draftId}": {
+      "schema": {
+        "$ref": "#/entities/CloudDraft"
+      },
+      "description": "User-isolated lightweight project draft metadata synced only on manual Save to Cloud action."
+    }
+  }
+}
